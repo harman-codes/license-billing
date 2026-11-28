@@ -23,7 +23,7 @@ class CustomerPanelProvider extends PanelProvider
     {
         return $panel
             ->id('customer')
-            ->path('customer')
+            ->path('/')
             ->authGuard('customer')
             ->login()
             ->colors([
