@@ -20,7 +20,8 @@ class CustomersTable
                     ->sortable(),
                 TextColumn::make('email')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->copyable(),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
