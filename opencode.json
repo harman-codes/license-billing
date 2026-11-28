@@ -10,5 +10,8 @@
                 "boost:mcp"
             ]
         }
-    }
+    },
+    "instructions": [
+        "custom-instructions.md"
+    ]
 }
