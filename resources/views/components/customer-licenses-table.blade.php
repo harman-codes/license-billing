@@ -40,11 +40,11 @@ new class extends TableComponent
                     ])
                     ->action(function (array $data): void {
                         $customer = Customer::query()->findOrFail($this->customerId);
-                        $createdBy = User::query()->findOrFail(Auth::guard('web')->id());
+                        $user = User::query()->findOrFail(Auth::guard('web')->id());
                         $license = License::issue(
                             $customer,
                             LicenseValidity::from($data['validity']),
-                            $createdBy,
+                            $user,
                         );
 
                         Notification::make()

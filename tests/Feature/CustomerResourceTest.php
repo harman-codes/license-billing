@@ -38,7 +38,8 @@ test('admin users can create a license from the customer licenses table', functi
     $license = License::query()->sole();
 
     expect($license->customer_id)->toBe($customer->id)
-        ->and($license->created_by_id)->toBe($admin->id)
+        ->and($license->user_id)->toBe($admin->id)
+        ->and($license->user->is($admin))->toBeTrue()
         ->and($license->validity)->toBe(LicenseValidity::ThirtyDays)
         ->and($license->license_key)->not->toBeEmpty()
         ->and($license->key_hash)->toBe(hash('sha256', $license->license_key));

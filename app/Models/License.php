@@ -6,36 +6,37 @@ use App\Enums\LicenseValidity;
 use Database\Factories\LicenseFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-#[Fillable(['customer_id', 'created_by_id', 'validity'])]
+#[Fillable(['customer_id', 'user_id', 'validity'])]
 #[Hidden(['license_key', 'key_hash'])]
 class License extends Model
 {
     /** @use HasFactory<LicenseFactory> */
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function createdBy(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by_id');
+        return $this->belongsTo(User::class);
     }
 
-    public static function issue(Customer $customer, LicenseValidity $validity, User $createdBy): self
+    public static function issue(Customer $customer, LicenseValidity $validity, User $user): self
     {
         $licenseKey = 'LIC-'.Str::upper(Str::random(48));
 
         $license = new self([
             'customer_id' => $customer->getKey(),
-            'created_by_id' => $createdBy->getKey(),
+            'user_id' => $user->getKey(),
             'validity' => $validity,
         ]);
         $license->license_key = $licenseKey;
