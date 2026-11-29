@@ -62,9 +62,9 @@ An accepted key returns HTTP `200 OK`. On its first successful validation, the l
 {
   "valid": true,
   "license": {
-    "id": 12,
+    "id": "550e8400-e29b-41d4-a716-446655440000",
     "customer": {
-      "id": 34,
+      "id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
       "name": "Example Customer"
     },
     "validity": "thirty_days",
@@ -76,6 +76,8 @@ An accepted key returns HTTP `200 OK`. On its first successful validation, the l
   }
 }
 ```
+
+The `license.id` and `customer.id` fields are UUID strings.
 
 Date/time fields use ISO 8601 with a timezone offset. The example timestamps are illustrative; actual values reflect the license server’s clock and timezone.
 
