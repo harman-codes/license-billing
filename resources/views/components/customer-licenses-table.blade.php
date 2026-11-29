@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Auth;
 
 new class extends TableComponent
 {
-    public int $customerId;
+    public string $customerId;
 
     public function table(Table $table): Table
     {
