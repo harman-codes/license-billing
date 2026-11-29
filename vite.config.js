@@ -6,7 +6,12 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/css/filament/admin/theme.css', 'resources/css/filament/customer/theme.css'],
+            input: {
+                app: 'resources/css/app.css',
+                appScript: 'resources/js/app.js',
+                adminTheme: 'resources/css/filament/admin/theme.css',
+                customerTheme: 'resources/css/filament/customer/theme.css',
+            },
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
