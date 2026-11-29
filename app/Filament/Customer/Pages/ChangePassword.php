@@ -2,6 +2,7 @@
 
 namespace App\Filament\Customer\Pages;
 
+use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -15,6 +16,8 @@ class ChangePassword extends Page
     public ?array $data = [];
 
     protected static ?string $title = 'Change password';
+
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-key';
 
     protected string $view = 'filament.customer.pages.change-password';
 
