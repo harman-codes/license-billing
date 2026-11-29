@@ -54,6 +54,17 @@ class CustomerLicensesTable extends TableWidget
                             ->send();
                     }),
             ])
+            ->recordActions([
+                Action::make('revoke')
+                    ->label('Revoke license')
+                    ->color('danger')
+                    ->modalHeading('Revoke license')
+                    ->modalDescription('Are you sure you want to revoke this license?')
+                    ->modalSubmitActionLabel('Revoke license')
+                    ->requiresConfirmation()
+                    ->visible(fn (License $record): bool => $record->revoked_at === null)
+                    ->action(fn (License $record) => $record->revoke()),
+            ])
             ->columns([
                 TextColumn::make('license_key')
                     ->label('License key')

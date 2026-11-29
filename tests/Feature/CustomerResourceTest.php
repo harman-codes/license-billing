@@ -70,6 +70,45 @@ test('admin users can view customer licenses in a slide-over table without seein
         ->assertMountedActionModalDontSee($otherLicense->license_key);
 });
 
+test('admin users can revoke a license after confirming the row action', function () {
+    $admin = User::factory()->create();
+    $license = License::factory()->create();
+    $licenseKey = $license->license_key;
+
+    $this->actingAs($admin, 'web');
+
+    $licensesTable = Livewire::test(CustomerLicensesTable::class, ['customerId' => $license->customer_id])
+        ->mountAction(TestAction::make('revoke')->table($license))
+        ->assertMountedActionModalSee('Are you sure you want to revoke this license?');
+
+    expect($license->fresh()->revoked_at)->toBeNull();
+
+    $licensesTable->callMountedAction()->assertHasNoFormErrors();
+
+    expect($license->fresh()->revoked_at)->not->toBeNull();
+    $this->assertModelExists($license);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $licenseKey])
+        ->assertUnauthorized()
+        ->assertJsonPath('valid', false);
+});
+
+test('the revoke action is hidden for already revoked licenses', function () {
+    $revokedAt = now()->subDay()->startOfSecond();
+    $license = License::factory()->create([
+        'revoked_at' => $revokedAt,
+    ]);
+
+    $this->actingAs(User::factory()->create(), 'web');
+
+    Livewire::test(CustomerLicensesTable::class, ['customerId' => $license->customer_id])
+        ->assertActionHidden(TestAction::make('revoke')->table($license));
+
+    $license->revoke();
+
+    expect($license->fresh()->revoked_at->toDateTimeString())->toBe($revokedAt->toDateTimeString());
+});
+
 test('admin users see an empty state when a customer has no licenses', function () {
     $customer = Customer::factory()->create();
 
