@@ -4,7 +4,6 @@ use App\Enums\LicenseValidity;
 use App\Filament\Resources\Customers\Pages\CreateCustomer;
 use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
-use App\Filament\Resources\Customers\Widgets\CustomerLicensesTable;
 use App\Models\Customer;
 use App\Models\License;
 use App\Models\User;
@@ -29,7 +28,7 @@ test('admin users can create a license from the customer licenses table', functi
 
     $this->actingAs($admin, 'web');
 
-    $licensesTable = Livewire::test(CustomerLicensesTable::class, ['customerId' => $customer->getKey()])
+    $licensesTable = Livewire::test('customer-licenses-table', ['customerId' => $customer->getKey()])
         ->callAction(TestAction::make('createLicense')->table(), data: [
             'validity' => LicenseValidity::ThirtyDays->value,
         ])
@@ -77,7 +76,7 @@ test('admin users can revoke a license after confirming the row action', functio
 
     $this->actingAs($admin, 'web');
 
-    $licensesTable = Livewire::test(CustomerLicensesTable::class, ['customerId' => $license->customer_id])
+    $licensesTable = Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
         ->mountAction(TestAction::make('revoke')->table($license))
         ->assertMountedActionModalSee('Are you sure you want to revoke this license?');
 
@@ -101,7 +100,7 @@ test('the revoke action is hidden for already revoked licenses', function () {
 
     $this->actingAs(User::factory()->create(), 'web');
 
-    Livewire::test(CustomerLicensesTable::class, ['customerId' => $license->customer_id])
+    Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
         ->assertActionHidden(TestAction::make('revoke')->table($license));
 
     $license->revoke();

@@ -1,7 +1,5 @@
 <?php
 
-namespace App\Filament\Resources\Customers\Widgets;
-
 use App\Enums\LicenseValidity;
 use App\Models\Customer;
 use App\Models\License;
@@ -11,11 +9,11 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Filament\Widgets\TableWidget;
+use Filament\Tables\TableComponent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
-class CustomerLicensesTable extends TableWidget
+new class extends TableComponent
 {
     public int $customerId;
 
@@ -91,4 +89,9 @@ class CustomerLicensesTable extends TableWidget
             ->paginated(false)
             ->emptyStateHeading('No licenses have been created for this customer.');
     }
-}
+};
+?>
+
+<div>
+    {{ $this->table }}
+</div>

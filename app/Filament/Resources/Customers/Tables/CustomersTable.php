@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Customers\Tables;
 
-use App\Filament\Resources\Customers\Widgets\CustomerLicensesTable;
 use App\Models\Customer;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -41,7 +40,7 @@ class CustomersTable
                     ->modalWidth('7xl')
                     ->slideOver()
                     ->schema([
-                        LivewireComponent::make(CustomerLicensesTable::class, data: fn (Customer $record): array => [
+                        LivewireComponent::make('customer-licenses-table', data: fn (Customer $record): array => [
                             'customerId' => $record->getKey(),
                         ]),
                     ]),
