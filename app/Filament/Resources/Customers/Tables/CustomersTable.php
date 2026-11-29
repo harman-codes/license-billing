@@ -2,10 +2,14 @@
 
 namespace App\Filament\Resources\Customers\Tables;
 
+use App\Filament\Resources\Customers\Widgets\CustomerLicensesTable;
+use App\Models\Customer;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Schemas\Components\Livewire as LivewireComponent;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -31,6 +35,16 @@ class CustomersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                ViewAction::make('licenses')
+                    ->label('Licenses')
+                    ->modalHeading(fn (Customer $record): string => "Licenses for {$record->name}")
+                    ->modalWidth('7xl')
+                    ->slideOver()
+                    ->schema([
+                        LivewireComponent::make(CustomerLicensesTable::class, data: fn (Customer $record): array => [
+                            'customerId' => $record->getKey(),
+                        ]),
+                    ]),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
