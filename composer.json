@@ -7,7 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "filament/filament": "^5.12",
+        "filament/filament": "^5.12.1",
         "laravel/framework": "^13.44.1",
         "laravel/tinker": "^3.2"
     },
