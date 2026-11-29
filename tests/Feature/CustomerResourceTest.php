@@ -9,6 +9,7 @@ use App\Models\License;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
@@ -68,6 +69,50 @@ test('admin users can view customer licenses in a slide-over table without seein
         ->assertSeeHtml('<table')
         ->assertMountedActionModalDontSee($otherLicense->license_key);
 });
+
+test('admin users can edit license details without changing the license key', function (
+    string $status,
+    ?string $startsAt,
+    ?string $expiresAt,
+    string $expectedStatus,
+) {
+    $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
+
+    $license = License::factory()->create();
+    $licenseKey = $license->license_key;
+    $keyHash = $license->key_hash;
+
+    $this->actingAs(User::factory()->create(), 'web');
+
+    Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
+        ->mountAction(TestAction::make('edit')->table($license))
+        ->assertMountedActionModalSee(['Validity', 'Status', 'Starts at', 'Expires at'])
+        ->assertMountedActionModalDontSee(['License key', $licenseKey]);
+
+    Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
+        ->callAction(TestAction::make('edit')->table($license), data: [
+            'validity' => LicenseValidity::OneYear->value,
+            'status' => $status,
+            'starts_at' => $startsAt,
+            'expires_at' => $expiresAt,
+        ])
+        ->assertHasNoFormErrors();
+
+    $license->refresh();
+
+    expect($license->validity)->toBe(LicenseValidity::OneYear)
+        ->and($license->status())->toBe($expectedStatus)
+        ->and($license->starts_at?->toDateTimeString())->toBe($startsAt)
+        ->and($license->expires_at?->toDateTimeString())->toBe($expiresAt)
+        ->and($license->revoked_at?->toDateTimeString())->toBe($status === 'revoked' ? '2026-03-01 10:00:00' : null)
+        ->and($license->license_key)->toBe($licenseKey)
+        ->and($license->key_hash)->toBe($keyHash);
+})->with([
+    'pending' => ['pending', null, null, 'pending'],
+    'active' => ['active', '2026-03-01 09:00:00', '2027-03-01 09:00:00', 'active'],
+    'expired' => ['expired', '2026-02-01 09:00:00', '2026-02-28 09:00:00', 'expired'],
+    'revoked' => ['revoked', null, null, 'revoked'],
+]);
 
 test('admin users can revoke a license after confirming the row action', function () {
     $admin = User::factory()->create();
