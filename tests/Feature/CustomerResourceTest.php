@@ -181,6 +181,49 @@ test('admin users can create customers with hashed passwords', function () {
 
     expect($customer->name)->toBe('New Customer');
     expect(Hash::check('customer-password', $customer->password))->toBeTrue();
+
+    $this->assertDatabaseHas('customers', [
+        'id' => $customer->getKey(),
+        'business_name' => null,
+        'address' => null,
+    ]);
+});
+
+test('admin users can create customers with business details', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(CreateCustomer::class)
+        ->fillForm([
+            'name' => 'Business Customer',
+            'email' => 'business-customer@example.com',
+            'password' => 'customer-password',
+            'business_name' => 'Acme Corporation',
+            'address' => '123 Market Street',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $customer = Customer::query()->where('email', 'business-customer@example.com')->firstOrFail();
+
+    $this->assertDatabaseHas('customers', [
+        'id' => $customer->getKey(),
+        'business_name' => 'Acme Corporation',
+        'address' => '123 Market Street',
+    ]);
+});
+
+test('admin users can see customer business details in the customers table', function () {
+    $customer = Customer::factory()->create([
+        'business_name' => 'Acme Corporation',
+        'address' => '123 Market Street',
+    ]);
+
+    $this->actingAs(User::factory()->create(), 'web');
+
+    Livewire::test(ListCustomers::class)
+        ->assertCanSeeTableRecords([$customer])
+        ->assertSee('Acme Corporation')
+        ->assertSee('123 Market Street');
 });
 
 test('editing a customer without a new password preserves the current password', function () {
