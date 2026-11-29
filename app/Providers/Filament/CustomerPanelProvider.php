@@ -24,6 +24,7 @@ class CustomerPanelProvider extends PanelProvider
         return $panel
             ->id('customer')
             ->path('/')
+            ->viteTheme('resources/css/filament/customer/theme.css')
             ->authGuard('customer')
             ->login()
             ->colors([
