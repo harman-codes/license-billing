@@ -25,5 +25,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Customer::factory(5)->create();
+
+        $this->call(LicenseSeeder::class);
     }
 }

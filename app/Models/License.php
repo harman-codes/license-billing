@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\LicenseValidity;
+use Database\Factories\LicenseFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+#[Fillable(['customer_id', 'created_by_id', 'validity'])]
+#[Hidden(['license_key', 'key_hash'])]
+class License extends Model
+{
+    /** @use HasFactory<LicenseFactory> */
+    use HasFactory;
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by_id');
+    }
+
+    public static function issue(Customer $customer, LicenseValidity $validity, User $createdBy): self
+    {
+        $licenseKey = 'LIC-'.Str::upper(Str::random(48));
+
+        $license = new self([
+            'customer_id' => $customer->getKey(),
+            'created_by_id' => $createdBy->getKey(),
+            'validity' => $validity,
+        ]);
+        $license->license_key = $licenseKey;
+        $license->key_hash = hash('sha256', $licenseKey);
+        $license->save();
+
+        return $license;
+    }
+
+    public static function authenticateKey(string $licenseKey): ?self
+    {
+        return DB::transaction(function () use ($licenseKey): ?self {
+            $license = self::query()
+                ->where('key_hash', hash('sha256', $licenseKey))
+                ->lockForUpdate()
+                ->first();
+
+            if ($license === null || $license->revoked_at !== null) {
+                return null;
+            }
+
+            $now = now();
+
+            if ($license->starts_at !== null && ($license->expires_at === null || $license->expires_at->lessThanOrEqualTo($now))) {
+                return null;
+            }
+
+            if ($license->starts_at === null) {
+                $license->starts_at = $now;
+                $license->expires_at = $license->validity->expiresAt($now);
+            }
+
+            $license->last_validated_at = $now;
+            $license->save();
+
+            return $license->load('customer');
+        });
+    }
+
+    public function status(): string
+    {
+        if ($this->revoked_at !== null) {
+            return 'revoked';
+        }
+
+        if ($this->starts_at === null) {
+            return 'pending';
+        }
+
+        if ($this->expires_at === null || $this->expires_at->lessThanOrEqualTo(now())) {
+            return 'expired';
+        }
+
+        return 'active';
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'validity' => LicenseValidity::class,
+            'license_key' => 'encrypted',
+            'starts_at' => 'datetime',
+            'expires_at' => 'datetime',
+            'revoked_at' => 'datetime',
+            'last_validated_at' => 'datetime',
+        ];
+    }
+}

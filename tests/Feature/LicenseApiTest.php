@@ -1,0 +1,101 @@
+<?php
+
+use App\Enums\LicenseValidity;
+use App\Models\License;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+
+uses(RefreshDatabase::class);
+
+test('license validation activates a key and calculates its expiry from the selected validity', function (LicenseValidity $validity, string $expectedExpiry) {
+    $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
+
+    $license = License::factory()->create([
+        'validity' => $validity,
+    ]);
+    $licenseKey = $license->license_key;
+
+    $this->postJson('/api/licenses/validate', [
+        'license_key' => $licenseKey,
+    ])
+        ->assertOk()
+        ->assertJsonPath('valid', true)
+        ->assertJsonPath('license.validity', $validity->value)
+        ->assertJsonPath('license.status', 'active')
+        ->assertJsonPath('license.starts_at', '2026-03-01T10:00:00+00:00')
+        ->assertJsonPath('license.expires_at', $expectedExpiry);
+
+    $license->refresh();
+
+    expect($license->starts_at->toIso8601String())->toBe('2026-03-01T10:00:00+00:00');
+    expect($license->expires_at->toIso8601String())->toBe($expectedExpiry);
+})->with([
+    'one day' => [LicenseValidity::OneDay, '2026-03-02T10:00:00+00:00'],
+    'three days' => [LicenseValidity::ThreeDays, '2026-03-04T10:00:00+00:00'],
+    'seven days' => [LicenseValidity::SevenDays, '2026-03-08T10:00:00+00:00'],
+    'fifteen days' => [LicenseValidity::FifteenDays, '2026-03-16T10:00:00+00:00'],
+    'thirty days' => [LicenseValidity::ThirtyDays, '2026-03-31T10:00:00+00:00'],
+    'half yearly' => [LicenseValidity::HalfYearly, '2026-09-01T10:00:00+00:00'],
+    'one year' => [LicenseValidity::OneYear, '2027-03-01T10:00:00+00:00'],
+]);
+
+test('revalidating an activated license preserves its original dates', function () {
+    $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
+
+    $license = License::factory()->create([
+        'validity' => LicenseValidity::ThreeDays,
+    ]);
+    $licenseKey = $license->license_key;
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $licenseKey])->assertOk();
+    $firstStart = $license->fresh()->starts_at->toIso8601String();
+    $firstExpiry = $license->fresh()->expires_at->toIso8601String();
+
+    $this->travelTo(Carbon::parse('2026-03-02 10:00:00'));
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $licenseKey])->assertOk();
+
+    $license->refresh();
+
+    expect($license->starts_at->toIso8601String())->toBe($firstStart);
+    expect($license->expires_at->toIso8601String())->toBe($firstExpiry);
+    expect($license->last_validated_at->toIso8601String())->toBe('2026-03-02T10:00:00+00:00');
+});
+
+test('license validation rejects expired keys without updating their validation time', function () {
+    $license = License::factory()->create([
+        'starts_at' => now()->subDays(3),
+        'expires_at' => now(),
+    ]);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $license->license_key])
+        ->assertUnauthorized()
+        ->assertJsonPath('valid', false);
+
+    $this->assertDatabaseHas('licenses', [
+        'id' => $license->id,
+        'last_validated_at' => null,
+    ]);
+});
+
+test('license validation rejects revoked keys', function () {
+    $license = License::factory()->create([
+        'revoked_at' => now(),
+    ]);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $license->license_key])
+        ->assertUnauthorized()
+        ->assertJsonPath('valid', false);
+});
+
+test('license validation returns an error when the key is missing', function () {
+    $this->postJson('/api/licenses/validate')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('license_key');
+});
+
+test('license validation rejects an unknown key', function () {
+    $this->postJson('/api/licenses/validate', ['license_key' => 'LIC-not-a-real-key'])
+        ->assertUnauthorized()
+        ->assertJsonPath('valid', false);
+});
