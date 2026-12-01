@@ -13,6 +13,7 @@ enum LicenseValidity: string
     case ThirtyDays = 'thirty_days';
     case HalfYearly = 'half_yearly';
     case OneYear = 'one_year';
+    case Custom = 'custom';
 
     public function label(): string
     {
@@ -24,10 +25,11 @@ enum LicenseValidity: string
             self::ThirtyDays => '30 days',
             self::HalfYearly => 'Half-yearly',
             self::OneYear => '1 year',
+            self::Custom => 'Custom',
         };
     }
 
-    public function expiresAt(CarbonInterface $startsAt): CarbonInterface
+    public function expiresAt(CarbonInterface $startsAt): ?CarbonInterface
     {
         $expiry = $startsAt->toImmutable();
 
@@ -39,6 +41,7 @@ enum LicenseValidity: string
             self::ThirtyDays => $expiry->addDays(30),
             self::HalfYearly => $expiry->addMonthsNoOverflow(6),
             self::OneYear => $expiry->addYearNoOverflow(),
+            self::Custom => null,
         };
     }
 }

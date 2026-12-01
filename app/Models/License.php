@@ -60,7 +60,10 @@ class License extends Model
 
             $now = now();
 
-            if ($license->starts_at !== null && ($license->expires_at === null || $license->expires_at->lessThanOrEqualTo($now))) {
+            if ($license->starts_at !== null && (
+                $license->expires_at?->lessThanOrEqualTo($now)
+                ?? $license->validity !== LicenseValidity::Custom
+            )) {
                 return null;
             }
 
@@ -86,7 +89,7 @@ class License extends Model
             return 'pending';
         }
 
-        if ($this->expires_at === null || $this->expires_at->lessThanOrEqualTo(now())) {
+        if ($this->expires_at?->lessThanOrEqualTo(now()) ?? $this->validity !== LicenseValidity::Custom) {
             return 'expired';
         }
 

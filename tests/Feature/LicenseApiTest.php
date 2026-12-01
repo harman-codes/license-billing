@@ -39,6 +39,26 @@ test('license validation activates a key and calculates its expiry from the sele
     'one year' => [LicenseValidity::OneYear, '2027-03-01T10:00:00+00:00'],
 ]);
 
+test('custom licenses activate without an automatic expiry', function () {
+    $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
+
+    $license = License::factory()->create([
+        'validity' => LicenseValidity::Custom,
+    ]);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $license->license_key])
+        ->assertOk()
+        ->assertJsonPath('valid', true)
+        ->assertJsonPath('license.validity', 'custom')
+        ->assertJsonPath('license.status', 'active')
+        ->assertJsonPath('license.expires_at', null);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $license->license_key])
+        ->assertOk()
+        ->assertJsonPath('license.status', 'active')
+        ->assertJsonPath('license.expires_at', null);
+});
+
 test('revalidating an activated license preserves its original dates', function () {
     $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
 
