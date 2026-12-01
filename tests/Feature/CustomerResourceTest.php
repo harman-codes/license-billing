@@ -112,6 +112,7 @@ test('admin users can edit license details without changing the license key', fu
     'pending' => ['pending', null, null, 'pending'],
     'active' => ['active', '2026-03-01 09:00:00', '2027-03-01 09:00:00', 'active'],
     'expired' => ['expired', '2026-02-01 09:00:00', '2026-02-28 09:00:00', 'expired'],
+    'expired status with future expiration' => ['expired', '2026-02-01 09:00:00', '2026-03-02 09:00:00', 'active'],
     'revoked' => ['revoked', null, null, 'revoked'],
 ]);
 

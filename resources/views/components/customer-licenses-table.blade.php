@@ -92,7 +92,7 @@ new class extends TableComponent
                             ->required(fn (Get $get): bool => in_array($get('status'), ['active', 'expired'], true))
                             ->rules(fn (Get $get): array => match ($get('status')) {
                                 'active' => ['after:now', 'after:starts_at'],
-                                'expired' => ['before_or_equal:now', 'after:starts_at'],
+                                'expired' => ['after:starts_at'],
                                 default => [],
                             }),
                     ])
