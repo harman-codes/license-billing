@@ -19,13 +19,13 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@test.com',
+            'name' => 'Harmandeep Singh',
+            'email' => 'harman@redwavesmedia.com',
             'password' => 1234,
         ]);
 
-        Customer::factory(5)->create();
+//        Customer::factory(5)->create();
 
-        $this->call(LicenseSeeder::class);
+//        $this->call(LicenseSeeder::class);
     }
 }
