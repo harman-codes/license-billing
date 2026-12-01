@@ -106,6 +106,16 @@ class License extends Model
         $this->save();
     }
 
+    public function reactivate(): void
+    {
+        if ($this->revoked_at === null) {
+            return;
+        }
+
+        $this->revoked_at = null;
+        $this->save();
+    }
+
     /**
      * Get the attributes that should be cast.
      *

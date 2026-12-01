@@ -155,6 +155,50 @@ test('the revoke action is hidden for already revoked licenses', function () {
     expect($license->fresh()->revoked_at->toDateTimeString())->toBe($revokedAt->toDateTimeString());
 });
 
+test('admin users can reactivate a revoked license after confirming the row action', function () {
+    $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
+
+    $license = License::factory()->create([
+        'starts_at' => now()->subDay(),
+        'expires_at' => now()->addDay(),
+        'revoked_at' => now()->subHour(),
+    ]);
+    $licenseKey = $license->license_key;
+    $startsAt = $license->starts_at->toDateTimeString();
+    $expiresAt = $license->expires_at->toDateTimeString();
+
+    $this->actingAs(User::factory()->create(), 'web');
+
+    $licensesTable = Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
+        ->mountAction(TestAction::make('reactivate')->table($license))
+        ->assertMountedActionModalSee('Are you sure you want to reactivate this license?');
+
+    expect($license->fresh()->revoked_at)->not->toBeNull();
+
+    $licensesTable->callMountedAction()->assertHasNoFormErrors();
+
+    $license->refresh();
+
+    expect($license->revoked_at)->toBeNull()
+        ->and($license->status())->toBe('active')
+        ->and($license->starts_at->toDateTimeString())->toBe($startsAt)
+        ->and($license->expires_at->toDateTimeString())->toBe($expiresAt)
+        ->and($license->license_key)->toBe($licenseKey);
+
+    $this->postJson('/api/licenses/validate', ['license_key' => $licenseKey])
+        ->assertOk()
+        ->assertJsonPath('valid', true);
+});
+
+test('the reactivate action is hidden for licenses that are not revoked', function () {
+    $license = License::factory()->create();
+
+    $this->actingAs(User::factory()->create(), 'web');
+
+    Livewire::test('customer-licenses-table', ['customerId' => $license->customer_id])
+        ->assertActionHidden(TestAction::make('reactivate')->table($license));
+});
+
 test('admin users see an empty state when a customer has no licenses', function () {
     $customer = Customer::factory()->create();
 

@@ -114,6 +114,15 @@ new class extends TableComponent
                     ->requiresConfirmation()
                     ->visible(fn (License $record): bool => $record->revoked_at === null)
                     ->action(fn (License $record) => $record->revoke()),
+                Action::make('reactivate')
+                    ->label('Reactivate license')
+                    ->color('success')
+                    ->modalHeading('Reactivate license')
+                    ->modalDescription('Are you sure you want to reactivate this license?')
+                    ->modalSubmitActionLabel('Reactivate license')
+                    ->requiresConfirmation()
+                    ->visible(fn (License $record): bool => $record->revoked_at !== null)
+                    ->action(fn (License $record) => $record->reactivate()),
             ])
             ->columns([
                 TextColumn::make('license_key')
