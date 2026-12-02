@@ -15,6 +15,7 @@ return new class extends Migration
             $table->string('validity', 32);
             $table->longText('license_key');
             $table->string('key_hash', 64)->unique();
+            $table->string('installation_hash', 64)->nullable();
             $table->timestamp('starts_at')->nullable();
             $table->timestamp('expires_at')->nullable();
             $table->timestamp('revoked_at')->nullable();
