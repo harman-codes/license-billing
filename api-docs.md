@@ -12,7 +12,7 @@ Replace `<license-server-host>` with the host running this license-billing appli
 
 ## Request
 
-Send a JSON body with the license key. Include these headers:
+Send a JSON body with the license key and a persistent installation ID. Include these headers:
 
 ```http
 Content-Type: application/json
@@ -24,6 +24,7 @@ Accept: application/json
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | `license_key` | string | Yes | The license key copied from the customer panel; maximum 128 characters. |
+| `installation_id` | UUID | Yes | A unique ID generated and stored by the licensed application for this installation. Reuse it for every validation from this installation; do not copy it to another installation. |
 
 ### Example with cURL
 
@@ -31,7 +32,7 @@ Accept: application/json
 curl -X POST 'https://<license-server-host>/api/licenses/validate' \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json' \
-  -d '{"license_key":"LIC-your-license-key"}'
+  -d '{"license_key":"LIC-your-license-key","installation_id":"f94c0c90-633e-4e16-a3a6-c0b8d2e9710b"}'
 ```
 
 ### Example from another Laravel application
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\Http;
 $response = Http::acceptJson()
     ->post('https://<license-server-host>/api/licenses/validate', [
         'license_key' => config('services.license.key'),
+        'installation_id' => config('services.license.installation_id'),
     ]);
 
 if ($response->successful() && $response->json('valid') === true) {
@@ -52,11 +54,11 @@ if ($response->successful() && $response->json('valid') === true) {
 }
 ```
 
-Store the license key securely in the client application’s configuration or secret store, not in source control or publicly accessible code.
+Generate a UUID once for each installation of the client application and persist it locally; send the same value on every validation. Do not copy this ID when cloning or installing the application on another computer. Store the license key securely in the client application’s configuration or secret store, not in source control or publicly accessible code.
 
 ## Successful response
 
-An accepted key returns HTTP `200 OK`. On its first successful validation, the license is activated: `starts_at` is set to the current time and `expires_at` is calculated from the validity selected by the administrator. Later validations do not change these dates, but update `last_validated_at`.
+An accepted key returns HTTP `200 OK`. On its first successful validation, the license is bound to the supplied `installation_id` and activated: `starts_at` is set to the current time and `expires_at` is calculated from the validity selected by the administrator. Later validations from that same installation do not change these dates, but update `last_validated_at`. A different installation ID is rejected with `401 Unauthorized`.
 
 ```json
 {
@@ -108,20 +110,20 @@ The API uses the same response for these cases:
 
 ### Missing or invalid request field — `422 Unprocessable Content`
 
-For example, omitting `license_key` returns a JSON validation error:
+For example, omitting `installation_id` returns a JSON validation error:
 
 ```json
 {
-  "message": "The license key field is required.",
+  "message": "The installation id field is required.",
   "errors": {
-    "license_key": [
-      "The license key field is required."
+    "installation_id": [
+      "The installation id field is required."
     ]
   }
 }
 ```
 
-`license_key` must be a string and cannot exceed 128 characters.
+`license_key` must be a string and cannot exceed 128 characters. `installation_id` must be a valid UUID.
 
 ### Rate limit exceeded — `429 Too Many Requests`
 

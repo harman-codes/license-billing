@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 #[Fillable(['customer_id', 'user_id', 'validity'])]
-#[Hidden(['license_key', 'key_hash'])]
+#[Hidden(['license_key', 'key_hash', 'installation_hash'])]
 class License extends Model
 {
     /** @use HasFactory<LicenseFactory> */
@@ -46,15 +46,21 @@ class License extends Model
         return $license;
     }
 
-    public static function authenticateKey(string $licenseKey): ?self
+    public static function authenticateKey(string $licenseKey, string $installationId): ?self
     {
-        return DB::transaction(function () use ($licenseKey): ?self {
+        $installationHash = hash('sha256', $installationId);
+
+        return DB::transaction(function () use ($licenseKey, $installationHash): ?self {
             $license = self::query()
                 ->where('key_hash', hash('sha256', $licenseKey))
                 ->lockForUpdate()
                 ->first();
 
             if ($license === null || $license->revoked_at !== null) {
+                return null;
+            }
+
+            if ($license->installation_hash !== null && ! hash_equals($license->installation_hash, $installationHash)) {
                 return null;
             }
 
@@ -65,6 +71,10 @@ class License extends Model
                 ?? $license->validity !== LicenseValidity::Custom
             )) {
                 return null;
+            }
+
+            if ($license->installation_hash === null) {
+                $license->installation_hash = $installationHash;
             }
 
             if ($license->starts_at === null) {

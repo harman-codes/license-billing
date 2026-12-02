@@ -13,9 +13,10 @@ class ValidateLicenseController extends Controller
     {
         $validated = $request->validate([
             'license_key' => ['required', 'string', 'max:128'],
+            'installation_id' => ['required', 'uuid'],
         ]);
 
-        $license = License::authenticateKey($validated['license_key']);
+        $license = License::authenticateKey($validated['license_key'], $validated['installation_id']);
 
         if ($license === null) {
             return response()->json([
